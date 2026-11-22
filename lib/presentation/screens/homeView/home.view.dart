@@ -1246,6 +1246,19 @@ class _HomeViewState extends State<HomeView> {
                         },
                       ),
                       IconButton(
+                        tooltip: '遥控小车',
+                        icon: const Icon(
+                          Icons.gamepad_outlined,
+                          color: Colors.white,
+                          size: 26,
+                        ),
+                        onPressed: () {
+                          Navigator.of(context).pushNamed(
+                            AppRoutes.remoteRoute,
+                          );
+                        },
+                      ),
+                      IconButton(
                         tooltip: '日志',
                         icon: const Icon(
                           Icons.article_outlined,

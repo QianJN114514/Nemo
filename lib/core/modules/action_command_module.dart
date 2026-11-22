@@ -521,6 +521,8 @@ class ActionCommandModule {
       case LinearMotionEndKind.interrupted:
         final line = _ttsForObstacleByte(fb.obstacleType);
         return _SpokenMotion(line, showAnger: true, prependExecuted: false);
+      case LinearMotionEndKind.cancelled:
+        return const _SpokenMotion('已切换到手动遥控');
     }
   }
 

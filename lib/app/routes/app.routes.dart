@@ -8,6 +8,7 @@ import 'package:voicegpt/presentation/screens/loginView/register_screen.dart';
 import 'package:voicegpt/presentation/screens/loginView/user_setup.dart';
 import 'package:voicegpt/presentation/screens/loginView/voice_create.dart';
 import 'package:voicegpt/presentation/screens/loginView/voice_setup.dart';
+import 'package:voicegpt/presentation/screens/remoteView/remote_control_screen.dart';
 import 'package:voicegpt/presentation/screens/settingsView/settings.view.dart';
 import 'package:voicegpt/presentation/screens/splashView/splash.view.dart';
 
@@ -16,6 +17,7 @@ class AppRoutes {
   static const String homeRoute = "/home";
   static const String settingsRoute = "/settings";
   static const String debugLogRoute = "/debug-log";
+  static const String remoteRoute = "/remote";
 
   static const String loginRoute = "/login";
   static const String registerRoute = "/register";
@@ -32,6 +34,7 @@ class AppRoutes {
     homeRoute: (context) => const HomeView(),
     settingsRoute: (context) => const SettingsView(),
     debugLogRoute: (context) => const DebugLogView(),
+    remoteRoute: (context) => const RemoteControlScreen(),
     loginRoute: (context) => const LoginScreen(),
     registerRoute: (context) => const RegisterScreen(),
     postLoginDecisionRoute: (context) => const PostLoginDecisionScreen(),

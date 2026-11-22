@@ -47,6 +47,9 @@ enum LinearMotionEndKind {
   completed,
   interrupted,
   timedOut,
+
+  /// 被手动模式切换 / 急停主动中止，不代表硬件故障。
+  cancelled,
 }
 
 class LinearMotionFeedback {
@@ -86,6 +89,14 @@ class MyBluetoothService extends ChangeNotifier {
   BluetoothCharacteristic? _rxCharacteristic; // 写入
   BluetoothCharacteristic? _txCharacteristic; // 通知
   bool _isConnected = false;
+
+  /// 手动遥控模式：为 true 时，语音链路下发的运动指令会被忽略，
+  /// 避免「语音还在动」和「手指还在按」两个控制源打架。
+  bool _manualMode = false;
+  bool get isManualMode => _manualMode;
+
+  Future<void>? _connectInFlight;
+  void Function()? _abortActiveLinearFeedback;
 
   bool get isConnected => _isConnected;
 
@@ -378,7 +389,15 @@ class MyBluetoothService extends ChangeNotifier {
   }
 
   // 发送命令
-  Future<void> sendCommand(String command, int value) async {
+  Future<void> sendCommand(
+    String command,
+    int value, {
+    bool fromManual = false,
+  }) async {
+    if (_manualMode && !fromManual) {
+      debugPrint('[BT_MODE] 手动遥控中，忽略语音指令: $command');
+      return;
+    }
     if (!_isConnected || _rxCharacteristic == null) {
       throw Exception('蓝牙未连接');
     }
@@ -690,7 +709,12 @@ class MyBluetoothService extends ChangeNotifier {
     String command,
     int valueMm, {
     Duration timeout = const Duration(seconds: 25),
+    bool fromManual = false,
   }) async {
+    if (_manualMode && !fromManual) {
+      debugPrint('[BT_MODE] 手动遥控中，忽略语音直线运动: $command');
+      return const LinearMotionFeedback(LinearMotionEndKind.cancelled);
+    }
     if (!_isConnected || _rxCharacteristic == null) {
       throw Exception('蓝牙未连接');
     }
@@ -734,6 +758,10 @@ class MyBluetoothService extends ChangeNotifier {
       },
     );
 
+    _abortActiveLinearFeedback = () {
+      finish(const LinearMotionFeedback(LinearMotionEndKind.cancelled));
+    };
+
     watchdog = Timer(timeout, () {
       if (!completer.isCompleted) {
         print('⚠️ 直线运动等待 MCU 反馈超时 (${timeout.inSeconds}s)');
@@ -752,10 +780,55 @@ class MyBluetoothService extends ChangeNotifier {
       _clearExecutingCommandTracking();
       rethrow;
     } finally {
+      _abortActiveLinearFeedback = null;
       watchdog?.cancel();
       await sub.cancel();
     }
   }
+
+  /// 切换手动遥控模式。手动模式下语音链路下发的运动指令会被忽略。
+  void setManualMode(bool value) {
+    if (_manualMode == value) return;
+    _manualMode = value;
+    debugPrint('[BT_MODE] manual=$value');
+  }
+
+  /// 确保已连接（已连接则直接返回）。并发调用共用同一次连接。
+  Future<bool> ensureConnected({String deviceName = 'XHRobot'}) async {
+    if (_isConnected && _rxCharacteristic != null) return true;
+    final pending = _connectInFlight;
+    if (pending != null) {
+      try {
+        await pending;
+      } catch (_) {}
+      return _isConnected && _rxCharacteristic != null;
+    }
+    _connectInFlight = connect(deviceName);
+    try {
+      await _connectInFlight;
+    } catch (e) {
+      debugPrint('[BT] ensureConnected 失败: $e');
+    } finally {
+      _connectInFlight = null;
+    }
+    return _isConnected && _rxCharacteristic != null;
+  }
+
+  /// 主动中止当前直线运动（含正在等待 MCU 回包的语音指令），并下发停止包。
+  Future<void> abortMotion() async {
+    _abortActiveLinearFeedback?.call();
+    _abortActiveLinearFeedback = null;
+    _clearExecutingCommandTracking();
+    if (_isConnected && _rxCharacteristic != null) {
+      await _writeStopPacket();
+    }
+  }
+
+  /// 手动遥控专用：查询传感器状态。
+  Future<void> querySensors() => sendCommand('查询传感器', 0, fromManual: true);
+
+  /// 手动遥控专用：立即停止。
+  Future<void> stopMotion() => sendCommand('停止', 0, fromManual: true);
 
   // 主动断开
   Future<void> disconnect() async {
