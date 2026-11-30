@@ -10,11 +10,11 @@ void main() {
   test('慢速/快速对应不同的步长和转角', () {
     final controller = RemoteControlController(FakeRobotLink());
     expect(controller.speed, RemoteSpeed.slow);
-    expect(controller.stepMm, 80);
+    expect(controller.stepMm, 64);
     expect(controller.turnDeg, 12);
 
     controller.setSpeed(RemoteSpeed.fast);
-    expect(controller.stepMm, 160);
+    expect(controller.stepMm, 128);
     expect(controller.turnDeg, 25);
 
     controller.dispose();

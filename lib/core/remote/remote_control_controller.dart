@@ -42,7 +42,7 @@ class RemoteControlController extends ChangeNotifier {
   String? get alert => _alert;
   RemoteSpeed get speed => _speed;
 
-  int get stepMm => _speed == RemoteSpeed.slow ? 80 : 160;
+  int get stepMm => _speed == RemoteSpeed.slow ? 64 : 128;
   int get turnDeg => _speed == RemoteSpeed.slow ? 12 : 25;
   String get speedLabel => _speed == RemoteSpeed.slow ? '慢' : '快';
 
